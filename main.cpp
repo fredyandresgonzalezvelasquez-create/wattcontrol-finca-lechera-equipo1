@@ -36,6 +36,7 @@ void mostrarMenu(string negocio) {
     cout << "2. Evaluar decision de cada carga" << endl;
     cout << "3. Simular un dia de la semana real (hora por hora)" << endl;
     cout << "4. Simular la semana real (7 dias x 24 horas)" << endl;
+    cout << "5. Ver reporte semanal" << endl;
     cout << "0. Salir" << endl;
     cout << "Opcion: ";
 }
@@ -115,11 +116,8 @@ int main() {
             negocio.evaluar(hora, precio, embalses);
             break;
         case 3: negocio.simularDia(pedirDia()); break;
-        case 4:
-            negocio.simularSemana();
-            cout << fixed << setprecision(0) << "Costo de la semana con gestor: $" << negocio.costoSemana()
-                 << " | sin gestor: $" << negocio.costoSemanaSin() << endl;
-            break;
+        case 4: negocio.simularSemana(); break;
+        case 5: negocio.reporteSemanal(); break;
         case 0: cout << "Hasta luego." << endl; break;
         default: cout << "Opcion invalida." << endl;
         }

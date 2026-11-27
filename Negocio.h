@@ -279,6 +279,76 @@ public:
             }
         }
         semanaLista = true;
-        cout << "Semana simulada (7 dias x 24 horas)." << endl;
+        cout << "Semana simulada (7 dias x 24 horas). Vea el reporte semanal." << endl;
+    }
+
+    // ---------------- Reporte semanal ----------------
+
+    void reporteSemanal() {
+        if (!semanaLista) {
+            cout << "Primero simule la semana real." << endl;
+            return;
+        }
+        cout << fixed << setprecision(0);
+        cout << endl << "=== REPORTE SEMANAL: " << nombre << " (responsable: " << responsable << ") ===" << endl;
+        cout << "Semana del 21 al 27 de septiembre de 2026" << endl << endl;
+        cout << left << setw(10) << "Dia" << right << setw(16) << "Con gestor"
+             << setw(16) << "Sin gestor" << setw(14) << "Ahorro" << endl;
+        for (int d = 0; d < DIAS_SEMANA; d++) {
+            cout << left << setw(10) << NOMBRE_DIA[d] << right
+                 << setw(15) << costoDia(d) << "$" << setw(15) << costoSinDia(d) << "$"
+                 << setw(13) << costoSinDia(d) - costoDia(d) << "$" << endl;
+        }
+
+        float conGestor = costoSemana();
+        float sinGestor = costoSemanaSin();
+        float ahorro = sinGestor - conGestor;
+
+        cout << left << setw(10) << "SEMANA" << right
+             << setw(15) << conGestor << "$" << setw(15) << sinGestor << "$"
+             << setw(13) << ahorro << "$" << endl << endl;
+
+        int dMax = diaMasCaro();
+        int dH, hH;
+        float cH = horaMasCara(dH, hH);
+        cout << "Dia mas caro:  " << NOMBRE_DIA[dMax] << " ($" << costoDia(dMax) << ")" << endl;
+        cout << "Hora mas cara: " << NOMBRE_DIA[dH] << " a las " << hH << ":00 ($" << cH
+             << ", precio de bolsa $" << mercado->precio(dH, hH) << "/kWh)" << endl;
+        int dP, hP;
+        float pP = mercado->precioMaximo(dP, hP);
+        if (dP != dH || hP != hH) {
+            cout << "Hora de mayor precio de bolsa: " << NOMBRE_DIA[dP] << " a las " << hP << ":00 ($" << pP
+                 << "/kWh); con gestor ese dia-hora cuesta $" << costos[dP][hP] << endl;
+        }
+        cout << "Energia consumida con gestor (medidor): " << setprecision(1) << medidor.getKWh() << " kWh" << setprecision(0) << endl;
+        float porDia[DIAS_SEMANA];
+        for (int d = 0; d < DIAS_SEMANA; d++) porDia[d] = costoDia(d);
+        cout << "Costo promedio por dia (con gestor): $" << promedio(porDia, DIAS_SEMANA) << endl;
+        cout << "Costo con gestor:  $" << conGestor << endl;
+        cout << "Costo sin gestor:  $" << sinGestor << endl;
+        cout << "Ahorro semanal:    $" << ahorro;
+        if (sinGestor > 0) cout << " (" << setprecision(1) << ahorro / sinGestor * 100 << " %)" << setprecision(0);
+        cout << endl;
+        cout << "Ahorro mensual proyectado (x " << SEMANAS_MES << "): $" << ahorro * SEMANAS_MES << endl << endl;
+
+        cout << "Horas minimas de las cargas aplazables:" << endl;
+        for (int i = 0; i < numCargas; i++) {
+            if (!cargas[i]->esCritica()) {
+                cout << "  " << setw(12) << left << cargas[i]->getNombre() << right
+                     << "cumplio sus " << cargas[i]->getHorasMinimas() << " h minimas en "
+                     << diasCumplidos[i] << " de " << DIAS_SEMANA << " dias" << endl;
+            }
+        }
+
+        int diasRacion = 0;
+        for (int d = 0; d < DIAS_SEMANA; d++) {
+            if (racionDia[d]) {
+                diasRacion++;
+                cout << "  ALERTA: racionamiento el " << NOMBRE_DIA[d] << " desde las " << horaRacion[d]
+                     << ":00 (solo funciono la carga critica)" << endl;
+            }
+        }
+        cout << "Fallas de lectura: " << fallas << " | recortes por potencia: " << recortes
+             << " | dias con racionamiento: " << diasRacion << endl;
     }
 };

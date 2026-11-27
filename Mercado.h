@@ -32,6 +32,21 @@ public:
         return false;
     }
 
+    // Precio de bolsa mas alto de la semana; deja su dia y su hora en los parametros
+    float precioMaximo(int& dia, int& hora) {
+        dia = 0;
+        hora = 0;
+        for (int d = 0; d < DIAS_SEMANA; d++) {
+            for (int h = 0; h < HORAS_DIA; h++) {
+                if (PRECIOS[d][h] > PRECIOS[dia][hora]) {
+                    dia = d;
+                    hora = h;
+                }
+            }
+        }
+        return PRECIOS[dia][hora];
+    }
+
     float nivelEmbalses(int hora) {
         float nivel = NIVEL_EMBALSES_INICIAL - hora * BAJADA_EMBALSES_HORA;
         if (nivel < PORCENTAJE_MINIMO) nivel = PORCENTAJE_MINIMO;
