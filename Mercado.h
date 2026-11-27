@@ -1,16 +1,35 @@
 #pragma once
-#include <cstdlib>
 #include "configuracion.h"
+#include "PreciosXM.h"
 
-// Mercado: da el precio de cada hora y el nivel de los embalses (ASOCIACION)
+// Mercado: da el precio real de cada dia y hora y el nivel de los embalses (ASOCIACION)
 class Mercado {
+private:
+    float PRECIOS[DIAS_SEMANA][HORAS_DIA];   // fila = dia, columna = hora
+
 public:
-    float precioHora(int hora) {
-        int f = 0;
-        while (f < NUM_FRANJAS - 1 && hora > FRANJA_FIN[f]) f++;
-        int minimo = PRECIO_MINIMO[f];
-        int maximo = PRECIO_MAXIMO[f];
-        return minimo + rand() % (maximo - minimo + 1);
+    Mercado() {
+        for (int d = 0; d < DIAS_SEMANA; d++) {
+            for (int h = 0; h < HORAS_DIA; h++) {
+                PRECIOS[d][h] = PRECIOS_XM[d][h];
+            }
+        }
+    }
+
+    // Precio real de un dia (0 a 6) y una hora (0 a 23); reemplaza al rand()
+    float precio(int dia, int hora) {
+        if (dia < 0 || dia >= DIAS_SEMANA || hora < HORA_MINIMA || hora > HORA_MAXIMA) return 0;
+        return PRECIOS[dia][hora];
+    }
+
+    // Dice si ya se pegaron los datos del Anexo B (al menos un precio mayor que 0)
+    bool hayPrecios() {
+        for (int d = 0; d < DIAS_SEMANA; d++) {
+            for (int h = 0; h < HORAS_DIA; h++) {
+                if (PRECIOS[d][h] > 0) return true;
+            }
+        }
+        return false;
     }
 
     float nivelEmbalses(int hora) {

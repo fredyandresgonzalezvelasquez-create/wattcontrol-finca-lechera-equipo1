@@ -11,4 +11,4 @@ public:
     }
 
     bool esCritica() override { return true; }
-};
+};

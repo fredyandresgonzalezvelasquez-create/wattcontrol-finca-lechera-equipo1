@@ -26,4 +26,4 @@ public:
 
     float getKWh() { return kWh; }
     float getCosto() { return costo; }
-};
+};

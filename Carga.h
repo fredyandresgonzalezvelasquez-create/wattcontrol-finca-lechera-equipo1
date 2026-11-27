@@ -44,4 +44,4 @@ public:
     float getPotencia() { return potenciaKW; }
     bool estaEncendida() { return encendida; }
     int getHorasUso() { return horasUso; }
-};
+};

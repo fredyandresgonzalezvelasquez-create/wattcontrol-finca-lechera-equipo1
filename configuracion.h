@@ -2,9 +2,9 @@
 
 // --- Directivas del preprocesador ------------------------------------------
 #define HORAS_DIA 24
+#define DIAS_SEMANA 7
 #define MAX_CARGAS 5
 #define SEMILLA 2026
-#define NUM_FRANJAS 5
 
 // --- Constantes del negocio: FINCA LECHERA ---------------------------------
 const float POTENCIA_ENFRIADOR = 3.0;
@@ -32,6 +32,9 @@ const int HORA_EJEMPLO = 12;
 const float PRECIO_EJEMPLO = 500.0;
 const float EMBALSES_EJEMPLO = 60.0;
 
-const int FRANJA_FIN[NUM_FRANJAS] = {6, 14, 17, 20, 23};
-const int PRECIO_MINIMO[NUM_FRANJAS] = {398, 456, 596, 705, 565};
-const int PRECIO_MAXIMO[NUM_FRANJAS] = {640, 970, 1040, 1612, 970};
+// --- EA3: semana real y validacion de textos --------------------------------
+const int MIN_LETRAS = 3;
+const int SEMANAS_MES = 4;
+const char* const NOMBRE_DIA[DIAS_SEMANA] = {
+    "Lun 21", "Mar 22", "Mie 23", "Jue 24", "Vie 25", "Sab 26", "Dom 27"
+};

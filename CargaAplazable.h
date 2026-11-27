@@ -21,4 +21,4 @@ public:
     }
 
     int getHorasMinimas() override { return horasMinimas; }
-};
+};
