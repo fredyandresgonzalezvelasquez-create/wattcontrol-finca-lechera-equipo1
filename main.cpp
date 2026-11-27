@@ -34,8 +34,21 @@ void mostrarMenu(string negocio) {
     cout << endl << "===== WattControl: " << negocio << " =====" << endl;
     cout << "1. Ingresar lectura manual (hora, precio, embalses)" << endl;
     cout << "2. Evaluar decision de cada carga" << endl;
+    cout << "3. Simular un dia de la semana real (hora por hora)" << endl;
+    cout << "4. Simular la semana real (7 dias x 24 horas)" << endl;
     cout << "0. Salir" << endl;
     cout << "Opcion: ";
+}
+
+int pedirDia() {
+    int dia;
+    do {
+        cout << "Dia (1 = " << NOMBRE_DIA[0] << " ... " << DIAS_SEMANA << " = " << NOMBRE_DIA[DIAS_SEMANA - 1] << "): ";
+        cin >> dia;
+        if (cin.fail()) { cin.clear(); cin.ignore(1000, '\n'); dia = 0; }
+        if (dia < 1 || dia > DIAS_SEMANA) cout << "  Dia invalido." << endl;
+    } while (dia < 1 || dia > DIAS_SEMANA);
+    return dia - 1;
 }
 
 void leerLectura(int& hora, float& precio, float& embalses) {
@@ -100,6 +113,12 @@ int main() {
             cout << fixed << setprecision(1);
             cout << "Hora " << hora << " | precio " << precio << " | embalses " << embalses << " %" << endl;
             negocio.evaluar(hora, precio, embalses);
+            break;
+        case 3: negocio.simularDia(pedirDia()); break;
+        case 4:
+            negocio.simularSemana();
+            cout << fixed << setprecision(0) << "Costo de la semana con gestor: $" << negocio.costoSemana()
+                 << " | sin gestor: $" << negocio.costoSemanaSin() << endl;
             break;
         case 0: cout << "Hasta luego." << endl; break;
         default: cout << "Opcion invalida." << endl;

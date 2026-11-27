@@ -21,6 +21,13 @@ private:
     int numCargas;
     Mercado* mercado;
 
+    float costos[DIAS_SEMANA][HORAS_DIA];      // costo CON gestor de cada hora
+    float costosSin[DIAS_SEMANA][HORAS_DIA];   // costo SIN gestor de cada hora
+    int diasCumplidos[MAX_CARGAS];             // dias en que cada carga cumplio sus horas minimas
+    bool racionDia[DIAS_SEMANA];
+    int horaRacion[DIAS_SEMANA];
+    int fallas, recortes;
+    bool semanaLista;
 
     float potenciaDecidida(bool decision[]) {
         float total = 0;
@@ -68,12 +75,89 @@ private:
         cout.precision(anterior);
     }
 
+    // Deja el dia listo: cargas en cero y costos del dia en cero
+    void iniciarDia(int dia) {
+        for (int i = 0; i < numCargas; i++) cargas[i]->reiniciar();
+        for (int h = 0; h < HORAS_DIA; h++) {
+            costos[dia][h] = 0;
+            costosSin[dia][h] = 0;
+        }
+        racionDia[dia] = false;
+        horaRacion[dia] = -1;
+    }
+
+    // Aplica las reglas de la Evidencia 2 a UNA hora (polimorfismo: debeEncender de cada carga).
+    // Guarda el costo en las matrices. Si hay racionamiento, solo funciona la carga critica
+    // (regla 2) y el dia continua.
+    void procesarHora(int dia, int h, bool mostrar) {
+        float precio = mercado->precio(dia, h);
+        float embalses = mercado->nivelEmbalses(h);
+        bool racion = precio > PRECIO_ESCASEZ && embalses < NIVEL_ALERTA_EMBALSES;
+
+        float potenciaTotal = 0;
+        for (int i = 0; i < numCargas; i++) potenciaTotal = potenciaTotal + cargas[i]->getPotencia();
+        costosSin[dia][h] = costo(potenciaTotal, precio);
+
+        bool decision[MAX_CARGAS];
+        bool antes[MAX_CARGAS];
+        int apagada = -1;
+        bool falla = !racion && (rand() % FALLA_CADA == 0);
+
+        if (racion || falla) {
+            for (int i = 0; i < numCargas; i++) decision[i] = cargas[i]->esCritica();
+            if (racion) {
+                if (!racionDia[dia]) horaRacion[dia] = h;
+                racionDia[dia] = true;
+            } else {
+                fallas++;
+            }
+        } else {
+            for (int i = 0; i < numCargas; i++) decision[i] = cargas[i]->debeEncender(h, precio, embalses);
+            for (int i = 0; i < numCargas; i++) antes[i] = decision[i];
+            apagada = aplicarReglaPotencia(decision);
+            if (apagada != -1) recortes++;
+        }
+
+        costos[dia][h] = ejecutarHora(decision, precio);
+
+        if (mostrar) {
+            cout << fixed << setprecision(0) << setw(5) << h;
+            if (falla) cout << setw(8) << "--";
+            else cout << setw(8) << precio;
+            cout << setprecision(1) << setw(10) << embalses << setprecision(0);
+            for (int i = 0; i < numCargas; i++) cout << setw(12) << (cargas[i]->estaEncendida() ? "ON" : "off");
+            cout << setw(10) << costos[dia][h];
+            if (racion) cout << "  RACIONAMIENTO: solo la critica";
+            if (falla) cout << "  falla de lectura: solo la critica";
+            cout << endl;
+            if (apagada != -1) avisarRecorte(antes, apagada);
+        }
+    }
+
+    void encabezadoHoras() {
+        cout << setw(5) << "Hora" << setw(8) << "Precio" << setw(10) << "Embalses";
+        for (int i = 0; i < numCargas; i++) cout << setw(12) << cargas[i]->getNombre();
+        cout << setw(10) << "Costo" << endl;
+    }
+
 public:
     Negocio(string n, string r, Mercado* m) {
         nombre = n;
         responsable = r;
         mercado = m;
         numCargas = 0;
+        fallas = 0;
+        recortes = 0;
+        semanaLista = false;
+        for (int i = 0; i < MAX_CARGAS; i++) diasCumplidos[i] = 0;
+        for (int d = 0; d < DIAS_SEMANA; d++) {
+            racionDia[d] = false;
+            horaRacion[d] = -1;
+            for (int h = 0; h < HORAS_DIA; h++) {
+                costos[d][h] = 0;
+                costosSin[d][h] = 0;
+            }
+        }
     }
 
     void agregarCarga(Carga* c) {
@@ -114,5 +198,87 @@ public:
         if (apagada != -1) avisarRecorte(antes, apagada);
         cout << "  Potencia encendida: " << potenciaDecidida(decision) << " kW de "
              << POTENCIA_CONTRATADA << " kW contratados" << endl;
+    }
+
+    // ---------------- Funciones propias (con parametros y valor de retorno) ----------------
+
+    // Costo CON gestor de un dia: usa la funcion sobrecargada costo(arreglo, n)
+    float costoDia(int dia) { return costo(costos[dia], HORAS_DIA); }
+
+    // Costo SIN gestor de un dia
+    float costoSinDia(int dia) { return costo(costosSin[dia], HORAS_DIA); }
+
+    // Costo CON gestor de toda la semana
+    float costoSemana() {
+        float total = 0;
+        for (int d = 0; d < DIAS_SEMANA; d++) total = total + costoDia(d);
+        return total;
+    }
+
+    // Costo SIN gestor de toda la semana
+    float costoSemanaSin() {
+        float total = 0;
+        for (int d = 0; d < DIAS_SEMANA; d++) total = total + costoSinDia(d);
+        return total;
+    }
+
+    // Indice (0 a 6) del dia con mayor costo con gestor
+    int diaMasCaro() {
+        int mayor = 0;
+        for (int d = 1; d < DIAS_SEMANA; d++) {
+            if (costoDia(d) > costoDia(mayor)) mayor = d;
+        }
+        return mayor;
+    }
+
+    // Hora mas cara de la semana: devuelve su costo y deja el dia y la hora en los parametros
+    float horaMasCara(int& dia, int& hora) {
+        dia = 0;
+        hora = 0;
+        for (int d = 0; d < DIAS_SEMANA; d++) {
+            for (int h = 0; h < HORAS_DIA; h++) {
+                if (costos[d][h] > costos[dia][hora]) {
+                    dia = d;
+                    hora = h;
+                }
+            }
+        }
+        return costos[dia][hora];
+    }
+
+    // ---------------- Simulaciones ----------------
+
+    // Simula UN dia de la semana real (0 a 6) y muestra la tabla hora por hora
+    void simularDia(int dia) {
+        iniciarDia(dia);
+        cout << "Dia: " << NOMBRE_DIA[dia] << " de septiembre de 2026" << endl;
+        encabezadoHoras();
+        for (int h = HORA_MINIMA; h <= HORA_MAXIMA; h++) {
+            procesarHora(dia, h, true);
+        }
+        cout << fixed << setprecision(0);
+        cout << "Costo del dia con gestor: $" << costoDia(dia)
+             << " | sin gestor: $" << costoSinDia(dia) << endl;
+        cout << "Para el reporte semanal use la opcion de simular la semana completa." << endl;
+    }
+
+    // Simula la semana real completa: 7 dias x 24 horas con dos for anidados
+    void simularSemana() {
+        medidor.reiniciar();
+        fallas = 0;
+        recortes = 0;
+        for (int i = 0; i < numCargas; i++) diasCumplidos[i] = 0;
+
+        for (int d = 0; d < DIAS_SEMANA; d++) {
+            iniciarDia(d);
+            for (int h = HORA_MINIMA; h <= HORA_MAXIMA; h++) {
+                procesarHora(d, h, false);
+            }
+            for (int i = 0; i < numCargas; i++) {
+                if (cargas[i]->cumpleMinimo()) diasCumplidos[i]++;
+            }
+        }
+        semanaLista = true;
+        cout << "Semana simulada (7 dias x 24 horas)." << endl;
     }
 };
